@@ -49,12 +49,15 @@ if (-not (Test-Path $etfsboot) -or -not (Test-Path $efisys)) {
 # 4) 打包（含空格路径保护）
 $stamp = Get-Date -Format 'yyyyMMdd_HHmm'
 $out = Join-Path $Root "Win10LTSC_精简版_$stamp.iso"
-# oscdimg 的 -bootdata 参数内部无法安全处理空格路径，故若 $Staging 含空格则中止并提示
-if ($Staging -match '\s') {
-    Write-Host "[错误] 工作目录路径包含空格，oscdimg 的 -bootdata 参数会解析失败：" -ForegroundColor Red
-    Write-Host "        $Staging" -ForegroundColor Red
-    Write-Host '        请把整个工具包移动到不含空格/中文的特殊符号路径（如 D:\LTSC）。' -ForegroundColor Yellow
-    Read-Host '按回车退出'; exit 1
+# oscdimg 的 -bootdata 用 , 和 # 分隔字段、用引号包裹路径，这几种字符出现在路径里
+# 会让它把路径切断（打包静默产出残缺 ISO 或直接失败），所以先整体拒绝。
+foreach ($p in @($Staging, $out)) {
+    if ($p -match '[\s,#;"'']') {
+        Write-Host "[错误] 路径里出现了空格或 , # ; 引号 这类字符，oscdimg 会解析错：" -ForegroundColor Red
+        Write-Host "        $p" -ForegroundColor Red
+        Write-Host '        请把整个工具包移到纯字母/数字/中文的路径下（如 D:\LTSC）。' -ForegroundColor Yellow
+        Read-Host '按回车退出'; exit 1
+    }
 }
 Write-Host "[3/4] 打包 ISO -> $out" -ForegroundColor Cyan
 Write-Host '      （需要几分钟，请勿关闭窗口）' -ForegroundColor DarkYellow
