@@ -1,4 +1,4 @@
-﻿# ============================================================
+# ============================================================
 # 步骤0：获取原版 Win10 Enterprise LTSC 2021 中文版 ISO
 # 说明：微软官方免费原版通道（评估中心）和所有镜像站都有人机验证，
 #       脚本无法完全静默下载，因此本脚本采用「自动优先 + 官方一键兜底」：
@@ -66,6 +66,12 @@ if ($sel -eq '1') {
     if (-not $ok) { Read-Host '按回车退出'; exit 1 }
 } elseif ($sel -eq '3') {
     $dl = Read-Host "`n请输入 ISO 直链（http/https）"
+    # 只接受 http/https：BITS 还认 file:// 之类的协议，输错协议时行为难预测，
+    # 而且这条链接直接进 Start-BitsTransfer，先挡一道
+    if ($dl -and ($dl -notmatch '^https?://[^\s]+$')) {
+        Write-Host "链接格式不对（只接受 http/https 开头、不能含空白）。" -ForegroundColor Red
+        Read-Host '按回车退出'; exit 1
+    }
     if ($dl) {
         Write-Host "正在用 BITS 自动下载（约 4GB，请勿关闭窗口）..." -ForegroundColor Cyan
         try {
